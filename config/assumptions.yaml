@@ -1,0 +1,55 @@
+# MACSEA Explicit Assumptions & Provenance Registry
+# Every assumed parameter in MACSEA must be declared here with a source or "ASSUMPTION".
+
+random_seed:
+  value: 42
+  status: ASSUMPTION
+  note: Fixed seed for deterministic sampling and simulation reproducibility.
+
+google_trace_units:
+  source: "Reiss, Wilkes, & Hellerstein (2011), Google cluster-usage traces: format + schema (v2)"
+  raw_unit: "Normalized to [0, 1] relative to the largest machine capacity in the Google trace cluster."
+  conversion_mode_default: "normalized"
+  reference_server_id: "S5"
+  reference_cpu_cores: 64
+  reference_memory_gb: 256
+  status: ASSUMPTION
+  rationale: >
+    Google Cluster Trace v2 does not disclose physical core counts or RAM GB of host machines.
+    When unit conversion to cores/GB is enabled via config/data.yaml (unit_conversion.mode =
+    "reference_server"), normalized [0, 1] requests are multiplied by the reference server's
+    physical capacity (S5: 64 cores, 256 GB by default). Choosing S5 (largest node in servers.csv)
+    mirrors Google's normalization convention ("fraction of largest machine") and keeps 100% of
+    observed requests (max avg_cpu=0.50 -> 32 cores, max avg_memory=0.9551 -> 244.5 GB in
+    processed_jobs.csv; max cpu_req=0.25 -> 16 cores, max mem_req=0.1034 -> 26.5 GB in
+    tasks_completed.csv) within physical cluster bounds.
+
+server_capacity_units:
+  source: "data/servers.csv (no header units declared)"
+  cpu_unit: "cores (vCPUs)"
+  memory_unit: "GB (RAM)"
+  status: ASSUMPTION
+  note: "servers.csv lists integer cpu in {16, 32, 64} and memory in {64, 128, 256}; interpreted as cores and GB."
+
+server_power_mapping:
+  status: ASSUMPTION
+  note: >
+    data/servers.csv specifies only (server_id, cpu, memory) without hardware models or wattages.
+    Each tier (16c/64GB, 32c/128GB, 64c/256GB) is mapped in config/servers_power.yaml to a
+    matching-capacity published SPECpower_ssj2008 benchmark entry. The SPECpower idle/peak
+    wattages and citations are real benchmark measurements; the mapping from S1-S5 to those
+    hardware models is an ASSUMPTION.
+
+server_region_assignment:
+  status: ASSUMPTION
+  assignments:
+    S1: "India"
+    S2: "France"
+    S3: "Germany"
+    S4: "India"
+    S5: "France"
+  rationale: >
+    Assigns the 5 heterogeneous servers across 3 contrasting Ember monthly grid regions
+    (high-carbon India, mid-carbon Germany, low-carbon France) so both small/medium tiers
+    span multiple carbon regimes while keeping the largest node (S5) in a low-carbon region
+    for clean contrast in multi-region scheduling experiments.

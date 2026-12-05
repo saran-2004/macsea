@@ -1,0 +1,27 @@
+# Data Loader Configuration for MACSEA
+
+paths:
+  tasks_completed: "data/tasks_completed.csv"
+  processed_jobs: "data/processed_jobs.csv"
+  servers: "data/servers.csv"
+  servers_power: "config/servers_power.yaml"
+  carbon_monthly: "data/carbon_monthly.csv"
+  assumptions: "config/assumptions.yaml"
+
+unit_conversion:
+  # Supported modes:
+  # - "normalized": Keep native Google Cluster Trace v2 normalized units in [0, 1].
+  # - "reference_server": Convert normalized cpu/memory to physical cores and GB using
+  #   reference_server_id from servers.csv (adds cpu_cores, memory_gb columns).
+  mode: "normalized"
+  reference_server_id: "S5"
+
+carbon:
+  granularity: "monthly"
+  unit: "gCO2/kWh"
+  regions:
+    - "India"
+    - "France"
+    - "Germany"
+  start_month: "2019-01"
+  end_month: "2026-04"

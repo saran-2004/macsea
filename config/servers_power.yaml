@@ -1,0 +1,106 @@
+# Server Power & Grid Region Configuration for MACSEA
+# Power values (idle_watts, peak_watts) are taken directly from published SPECpower_ssj2008
+# benchmark disclosures on spec.org.
+# Note: Mapping abstract server IDs S1-S5 from data/servers.csv to these specific hardware
+# models and grid regions is an ASSUMPTION documented in config/assumptions.yaml.
+
+servers:
+  S1:
+    cpu_cores: 16
+    memory_gb: 64
+    region: "India"
+    region_status: "ASSUMPTION (see config/assumptions.yaml)"
+    idle_watts: 43.5
+    peak_watts: 112.0
+    power_unit: "W"
+    specpower_ssj2008:
+      status: "REAL_PUBLISHED_BENCHMARK"
+      vendor: "Supermicro"
+      model: "SuperServer AS-3015A-i"
+      cpu: "AMD EPYC 4584PX 4.2 GHz (16 cores, 1 chip, 16 cores/chip)"
+      memory_gb: 64
+      overall_ssj_ops_per_watt: 20240
+      idle_label: "Active Idle (0%)"
+      peak_label: "100% Target Load (99.6% actual)"
+      url: "https://www.spec.org/power_ssj2008/results/res2024q2/power_ssj2008-20240422-01404.html"
+      mapping_status: "ASSUMPTION"
+
+  S2:
+    cpu_cores: 16
+    memory_gb: 64
+    region: "France"
+    region_status: "ASSUMPTION (see config/assumptions.yaml)"
+    idle_watts: 43.5
+    peak_watts: 112.0
+    power_unit: "W"
+    specpower_ssj2008:
+      status: "REAL_PUBLISHED_BENCHMARK"
+      vendor: "Supermicro"
+      model: "SuperServer AS-3015A-i"
+      cpu: "AMD EPYC 4584PX 4.2 GHz (16 cores, 1 chip, 16 cores/chip)"
+      memory_gb: 64
+      overall_ssj_ops_per_watt: 20240
+      idle_label: "Active Idle (0%)"
+      peak_label: "100% Target Load (99.6% actual)"
+      url: "https://www.spec.org/power_ssj2008/results/res2024q2/power_ssj2008-20240422-01404.html"
+      mapping_status: "ASSUMPTION"
+
+  S3:
+    cpu_cores: 32
+    memory_gb: 128
+    region: "Germany"
+    region_status: "ASSUMPTION (see config/assumptions.yaml)"
+    idle_watts: 76.2
+    peak_watts: 318.0
+    power_unit: "W"
+    specpower_ssj2008:
+      status: "REAL_PUBLISHED_BENCHMARK"
+      vendor: "Dell Inc."
+      model: "PowerEdge HS5610 (Intel Xeon Gold 6448Y, 2.10 GHz)"
+      cpu: "Intel Xeon Gold 6448Y (32 cores, 1 chip, 32 cores/chip)"
+      memory_gb: 128
+      overall_ssj_ops_per_watt: 10135
+      idle_label: "Active Idle (0%)"
+      peak_label: "100% Target Load (99.4% actual)"
+      url: "https://www.spec.org/power_ssj2008/results/res2024q1/power_ssj2008-20240227-01377.html"
+      mapping_status: "ASSUMPTION"
+
+  S4:
+    cpu_cores: 32
+    memory_gb: 128
+    region: "India"
+    region_status: "ASSUMPTION (see config/assumptions.yaml)"
+    idle_watts: 76.2
+    peak_watts: 318.0
+    power_unit: "W"
+    specpower_ssj2008:
+      status: "REAL_PUBLISHED_BENCHMARK"
+      vendor: "Dell Inc."
+      model: "PowerEdge HS5610 (Intel Xeon Gold 6448Y, 2.10 GHz)"
+      cpu: "Intel Xeon Gold 6448Y (32 cores, 1 chip, 32 cores/chip)"
+      memory_gb: 128
+      overall_ssj_ops_per_watt: 10135
+      idle_label: "Active Idle (0%)"
+      peak_label: "100% Target Load (99.4% actual)"
+      url: "https://www.spec.org/power_ssj2008/results/res2024q1/power_ssj2008-20240227-01377.html"
+      mapping_status: "ASSUMPTION"
+
+  S5:
+    cpu_cores: 64
+    memory_gb: 256
+    region: "France"
+    region_status: "ASSUMPTION (see config/assumptions.yaml)"
+    idle_watts: 131.0
+    peak_watts: 421.0
+    power_unit: "W"
+    specpower_ssj2008:
+      status: "REAL_PUBLISHED_BENCHMARK"
+      vendor: "Dell Inc."
+      model: "PowerEdge XR8720t (Intel Xeon 6766P-B)"
+      cpu: "Intel Xeon 6766P-B (64 cores, 1 chip, 64 cores/chip)"
+      memory_gb: 256
+      overall_ssj_ops_per_watt: 20130
+      idle_label: "Active Idle (0%)"
+      peak_label: "100% Target Load (99.7% actual)"
+      url: "https://www.spec.org/power_ssj2008/results/res2026q2/power_ssj2008-20260407-01568.html"
+      mapping_status: "ASSUMPTION"
