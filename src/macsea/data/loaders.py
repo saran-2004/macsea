@@ -127,16 +127,65 @@ def _lookup_reference_capacity(
     return float(row["cpu_cores"]), float(row["memory_gb"])
 
 
+def apply_region_assignment(
+    servers_df: pd.DataFrame,
+    assignment: list[str] | tuple[str, ...] | None = None,
+    rotation_step: int = 0,
+) -> pd.DataFrame:
+    """Apply an ordered region list (with optional cyclic rotation) to servers.
+
+    Parameters
+    ----------
+    servers_df:
+        Server table ordered as ``[S1, S2, ...]``.
+    assignment:
+        List of region names matching ``len(servers_df)``. When ``None``, reads
+        ``regions.assignment`` from ``config/data.yaml``.
+    rotation_step:
+        Cyclic shift applied to ``assignment`` (``shifted = assignment[k:] + assignment[:k]``)
+        for region-sensitivity experiments.
+    """
+    if assignment is None:
+        cfg = load_data_config()
+        reg_cfg = cfg.get("regions", {})
+        assignment = reg_cfg.get("assignment")
+        if rotation_step == 0:
+            rotation_step = int(reg_cfg.get("rotation_step", 0))
+
+    if assignment is None:
+        return servers_df.copy()
+
+    reg_list = [str(r).strip() for r in assignment]
+    if len(reg_list) != len(servers_df):
+        raise SchemaValidationError(
+            f"Region assignment length {len(reg_list)} does not match server count {len(servers_df)}"
+        )
+    if any(not r for r in reg_list):
+        raise SchemaValidationError("Region assignment contains an empty region string")
+
+    k = int(rotation_step) % len(reg_list)
+    rotated = reg_list[k:] + reg_list[:k]
+
+    out = servers_df.copy()
+    out["region"] = rotated
+    out.attrs["region_rotation_step"] = int(rotation_step)
+    return out
+
+
 def load_servers(
     servers_csv_path: Path | str | None = None,
     servers_power_yaml_path: Path | str | None = None,
     allowed_regions: tuple[str, ...] | list[str] | None = None,
+    region_assignment: list[str] | tuple[str, ...] | None = None,
+    rotation_step: int | None = None,
+    data_config_path: Path | str | None = None,
 ) -> pd.DataFrame:
     """Load ``data/servers.csv`` merged with ``config/servers_power.yaml``.
 
-    Validates capacity positivity, power bounds (``0 < idle_watts < peak_watts``),
-    consistency between CSV and YAML capacities, SPECpower_ssj2008 citations, and
-    grid region assignments.
+    Applies the configured region list (``config/data.yaml`` ``regions.assignment``
+    and ``regions.rotation_step``) when loading from default paths unless explicit
+    overrides are provided. Validates capacity positivity, power bounds
+    (``0 < idle_watts < peak_watts``), SPECpower_ssj2008 citations, and regions.
     """
     csv_path = _resolve_path(servers_csv_path, "data/servers.csv")
     yaml_path = _resolve_path(servers_power_yaml_path, "config/servers_power.yaml")
@@ -188,10 +237,6 @@ def load_servers(
         region = str(entry["region"]).strip()
         if not region:
             raise SchemaValidationError(f"{yaml_path} [{sid}]: empty region")
-        if allowed_regions is not None and region not in allowed_regions:
-            raise SchemaValidationError(
-                f"{yaml_path} [{sid}]: region {region!r} not in {list(allowed_regions)}"
-            )
 
         spec = entry["specpower_ssj2008"]
         if not isinstance(spec, dict) or not spec.get("model") or not spec.get("url"):
@@ -217,6 +262,34 @@ def load_servers(
         )
 
     out = pd.DataFrame(records)
+
+    if region_assignment is not None or rotation_step is not None:
+        cfg_assign = region_assignment
+        if cfg_assign is None:
+            cfg = load_data_config(data_config_path)
+            cfg_assign = cfg.get("regions", {}).get("assignment")
+        out = apply_region_assignment(
+            out,
+            assignment=cfg_assign,
+            rotation_step=0 if rotation_step is None else rotation_step,
+        )
+    elif servers_csv_path is None and servers_power_yaml_path is None:
+        cfg = load_data_config(data_config_path)
+        reg_cfg = cfg.get("regions", {})
+        if reg_cfg.get("assignment") is not None:
+            out = apply_region_assignment(
+                out,
+                assignment=reg_cfg["assignment"],
+                rotation_step=int(reg_cfg.get("rotation_step", 0)),
+            )
+
+    if allowed_regions is not None:
+        bad_regions = [r for r in out["region"].tolist() if r not in allowed_regions]
+        if bad_regions:
+            raise SchemaValidationError(
+                f"Region(s) {bad_regions} not in allowed regions {list(allowed_regions)}"
+            )
+
     out.attrs["units"] = {
         "cpu_cores": "cores (vCPUs, ASSUMPTION from servers.csv)",
         "memory_gb": "GB (RAM, ASSUMPTION from servers.csv)",

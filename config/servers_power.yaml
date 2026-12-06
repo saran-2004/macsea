@@ -9,7 +9,7 @@ servers:
     cpu_cores: 16
     memory_gb: 64
     region: "India"
-    region_status: "ASSUMPTION (see config/assumptions.yaml)"
+    region_status: "ASSUMPTION (default list in config/data.yaml)"
     idle_watts: 43.5
     peak_watts: 112.0
     power_unit: "W"
@@ -28,8 +28,8 @@ servers:
   S2:
     cpu_cores: 16
     memory_gb: 64
-    region: "France"
-    region_status: "ASSUMPTION (see config/assumptions.yaml)"
+    region: "Germany"
+    region_status: "ASSUMPTION (default list in config/data.yaml)"
     idle_watts: 43.5
     peak_watts: 112.0
     power_unit: "W"
@@ -48,8 +48,8 @@ servers:
   S3:
     cpu_cores: 32
     memory_gb: 128
-    region: "Germany"
-    region_status: "ASSUMPTION (see config/assumptions.yaml)"
+    region: "France"
+    region_status: "ASSUMPTION (default list in config/data.yaml)"
     idle_watts: 76.2
     peak_watts: 318.0
     power_unit: "W"
@@ -69,7 +69,7 @@ servers:
     cpu_cores: 32
     memory_gb: 128
     region: "India"
-    region_status: "ASSUMPTION (see config/assumptions.yaml)"
+    region_status: "ASSUMPTION (default list in config/data.yaml)"
     idle_watts: 76.2
     peak_watts: 318.0
     power_unit: "W"
@@ -88,8 +88,8 @@ servers:
   S5:
     cpu_cores: 64
     memory_gb: 256
-    region: "France"
-    region_status: "ASSUMPTION (see config/assumptions.yaml)"
+    region: "Germany"
+    region_status: "ASSUMPTION (default list in config/data.yaml)"
     idle_watts: 131.0
     peak_watts: 421.0
     power_unit: "W"

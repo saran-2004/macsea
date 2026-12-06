@@ -26,18 +26,27 @@ def test_real_configs_load() -> None:
 
     assert assumptions["random_seed"]["value"] == 42
     assert assumptions["google_trace_units"]["status"] == "ASSUMPTION"
+    assert assumptions["carbon_month"]["default_month"] == "2026-04"
     assert data_cfg["unit_conversion"]["mode"] in ("normalized", "reference_server")
     assert data_cfg["carbon"]["granularity"] == "monthly"
+    assert data_cfg["carbon"]["month"] == "2026-04"
 
 
 def test_real_servers_load_and_validate() -> None:
     servers = load_servers(allowed_regions=("India", "France", "Germany"))
     assert list(servers["server_id"]) == ["S1", "S2", "S3", "S4", "S5"]
+    assert list(servers["region"]) == ["India", "Germany", "France", "India", "Germany"]
     assert list(servers["cpu_cores"]) == [16, 16, 32, 32, 64]
     assert list(servers["memory_gb"]) == [64, 64, 128, 128, 256]
     assert (servers["idle_watts"] > 0).all()
     assert (servers["idle_watts"] < servers["peak_watts"]).all()
     assert servers["specpower_url"].str.startswith("https://www.spec.org/power_ssj2008/results/").all()
+
+    rotated_1 = load_servers(rotation_step=1)
+    assert list(rotated_1["region"]) == ["Germany", "France", "India", "Germany", "India"]
+
+    rotated_2 = load_servers(rotation_step=2)
+    assert list(rotated_2["region"]) == ["France", "India", "Germany", "India", "Germany"]
 
 
 def test_real_tasks_completed_normalized_and_converted() -> None:

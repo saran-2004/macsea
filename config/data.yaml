@@ -1,4 +1,4 @@
-# Data Loader Configuration for MACSEA
+# Data Loader & Simulation Input Configuration for MACSEA
 
 paths:
   tasks_completed: "data/tasks_completed.csv"
@@ -16,12 +16,34 @@ unit_conversion:
   mode: "normalized"
   reference_server_id: "S5"
 
+regions:
+  # Ordered region assignment matching servers [S1, S2, S3, S4, S5].
+  # Supports cyclic rotation (rotation_step > 0) for sensitivity runs.
+  assignment:
+    - "India"
+    - "Germany"
+    - "France"
+    - "India"
+    - "Germany"
+  rotation_step: 0
+
 carbon:
   granularity: "monthly"
   unit: "gCO2/kWh"
+  month: "2026-04"
   regions:
     - "India"
     - "France"
     - "Germany"
   start_month: "2019-01"
   end_month: "2026-04"
+
+sla:
+  # deadline_s = arrival_s + k * duration_s (ASSUMPTION, logged in config/assumptions.yaml)
+  k_high: 2.0    # priority >= 9
+  k_medium: 3.0  # 2 <= priority <= 8
+  k_low: 5.0     # priority <= 1
+
+sampling:
+  seed: 42
+  target_offered_loads: [0.5, 0.7, 0.9]

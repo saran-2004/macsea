@@ -20,9 +20,7 @@ google_trace_units:
     "reference_server"), normalized [0, 1] requests are multiplied by the reference server's
     physical capacity (S5: 64 cores, 256 GB by default). Choosing S5 (largest node in servers.csv)
     mirrors Google's normalization convention ("fraction of largest machine") and keeps 100% of
-    observed requests (max avg_cpu=0.50 -> 32 cores, max avg_memory=0.9551 -> 244.5 GB in
-    processed_jobs.csv; max cpu_req=0.25 -> 16 cores, max mem_req=0.1034 -> 26.5 GB in
-    tasks_completed.csv) within physical cluster bounds.
+    observed requests within physical cluster bounds.
 
 server_capacity_units:
   source: "data/servers.csv (no header units declared)"
@@ -42,14 +40,55 @@ server_power_mapping:
 
 server_region_assignment:
   status: ASSUMPTION
-  assignments:
-    S1: "India"
-    S2: "France"
-    S3: "Germany"
-    S4: "India"
-    S5: "France"
+  server_order: ["S1", "S2", "S3", "S4", "S5"]
+  default_list: ["India", "Germany", "France", "India", "Germany"]
+  rotation_step_default: 0
   rationale: >
-    Assigns the 5 heterogeneous servers across 3 contrasting Ember monthly grid regions
-    (high-carbon India, mid-carbon Germany, low-carbon France) so both small/medium tiers
-    span multiple carbon regimes while keeping the largest node (S5) in a low-carbon region
-    for clean contrast in multi-region scheduling experiments.
+    Assigns [S1, S2, S3, S4, S5] across the 3 contrasting Ember monthly grid regions
+    (India, Germany, France) as [India, Germany, France, India, Germany] by default, and
+    supports cyclic list rotation (rotation_step = 0..4) for region-sensitivity experiments.
+
+carbon_month:
+  default_month: "2026-04"
+  source: "Ember monthly electricity release (data/carbon_monthly.csv)"
+  status: ASSUMPTION
+  note: >
+    Selects 2026-04 (the latest overlapping month across India, France, and Germany in Ember)
+    as the default static monthly grid intensity snapshot for single-month scheduling runs.
+
+energy_power_model:
+  formula: "P(u) = P_idle + (P_peak - P_idle) * u, where u = allocated_cores / server_cores"
+  sources:
+    - "Fan, X., Weber, W.-D., & Barroso, L. A. (2007). Power provisioning for a warehouse-sized computer. ISCA '07, pp. 13-23."
+    - "SPECpower_ssj2008 published benchmark results (Active Idle and 100% Target Load)."
+  status: "MODEL_WITH_LITERATURE_CITATION (linear CPU utilization approximation)"
+
+sla_deadlines:
+  formula: "deadline_s = arrival_s + k * duration_s"
+  k_by_priority_tier:
+    high_priority:
+      min_priority: 9
+      max_priority: 11
+      k: 2.0
+    medium_priority:
+      min_priority: 2
+      max_priority: 8
+      k: 3.0
+    low_priority:
+      min_priority: 0
+      max_priority: 1
+      k: 5.0
+  status: ASSUMPTION
+  note: >
+    Google Cluster Trace v2 does not include explicit job/task deadlines. Slack multiplier k
+    by Google priority tier (k=2 for priority >= 9, k=3 for 2-8, k=5 for 0-1) is an ASSUMPTION.
+
+offered_load_sampling:
+  target_levels: [0.5, 0.7, 0.9]
+  cluster_total_cores: 160
+  status: ASSUMPTION
+  note: >
+    Whole jobs are sampled without replacement using a fixed random seed from
+    data/tasks_completed.csv (preserving original arrival_s and duration_s) so total
+    offered CPU work matches 0.5, 0.7, and 0.9 of the 160-core cluster capacity over the
+    trace arrival span.
