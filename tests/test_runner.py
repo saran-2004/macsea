@@ -73,19 +73,29 @@ def test_runner_saves_metadata_and_is_deterministic(tmp_path: Path) -> None:
 
 def test_runner_cli_invocation(tmp_path: Path) -> None:
     out_cli = tmp_path / "cli_runs.csv"
+    log_dir = tmp_path / "decisions"
     main(
         [
             "--schedulers",
             "HEFT",
+            "MACSEA",
             "--loads",
             "0.5",
             "--seeds",
             "0",
             "--no-heterogeneous-speed",
+            "--ablate",
+            "EOA",
+            "--decision-log-dir",
+            str(log_dir),
             "--output",
             str(out_cli),
         ]
     )
     df = pd.read_csv(out_cli)
-    assert len(df) == 1
+    assert len(df) == 2
+    assert set(df["scheduler"]) == {"EFT (HEFT w/o DAG)", "MACSEA"}
     assert bool(df.loc[0, "heterogeneous_speed"]) is False
+    log_file = log_dir / "macsea_load0.5_seed0_rot0.jsonl"
+    assert log_file.exists()
+    assert len(log_file.read_text(encoding="utf-8").strip().splitlines()) > 0

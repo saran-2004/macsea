@@ -105,3 +105,14 @@ offered_load_sampling:
     from data/tasks_completed.csv (preserving original arrival_s and duration_s) so total
     offered CPU work matches 0.5, 0.7, and 0.9 of the 160-core cluster capacity over the
     trace arrival span.
+
+macsea_coordinator:
+  config_file: "config/macsea.yaml"
+  base_weights: {DRAA: 0.05, EOA: 0.20, CERA: 0.60, LMA: 0.15}
+  wpa_thresholds: {small_max_cores: 2.0, medium_max_cores: 8.0, short_max_s: 400.0}
+  queue_order: "edf"
+  status: ASSUMPTION
+  note: >
+    Base agent weights (selected on held-out dev seeds 100-104; never tuned on test seeds
+    0-9), WPA classification thresholds/multipliers, and EDF urgency ordering are design
+    choices/ASSUMPTIONS configured in config/macsea.yaml.

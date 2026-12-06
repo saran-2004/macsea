@@ -1,0 +1,61 @@
+# MACSEA Multi-Agent Coordinator & Agent Configuration
+
+base_weights:
+  DRAA: 0.05
+  EOA: 0.20
+  CERA: 0.60
+  LMA: 0.15
+
+wpa:
+  # CPU size classification (in physical cores relative to S5=64; ASSUMPTION)
+  small_max_cores: 2.0
+  medium_max_cores: 8.0
+  # Duration classification (seconds; ASSUMPTION around trace median ~403s)
+  short_max_s: 400.0
+  # Weight multipliers applied to base_weights before renormalization
+  profiles:
+    short_small:
+      DRAA: 0.8
+      EOA: 0.9
+      CERA: 1.0
+      LMA: 1.6
+    short_medium:
+      DRAA: 1.0
+      EOA: 0.9
+      CERA: 1.0
+      LMA: 1.5
+    short_large:
+      DRAA: 1.2
+      EOA: 1.0
+      CERA: 1.0
+      LMA: 1.4
+    long_small:
+      DRAA: 0.8
+      EOA: 1.2
+      CERA: 1.5
+      LMA: 0.9
+    long_medium:
+      DRAA: 1.0
+      EOA: 1.2
+      CERA: 1.4
+      LMA: 0.9
+    long_large:
+      DRAA: 1.2
+      EOA: 1.2
+      CERA: 1.4
+      LMA: 0.9
+
+coordinator:
+  # Task processing order at decision points under non_blocking_fifo:
+  # - "edf": Earliest Deadline First (tie-broken by FIFO arrival order)
+  # - "fifo": Strict arrival order
+  queue_order: "edf"
+  decision_log:
+    enabled: false
+    output_dir: "results/decisions"
+  ablation:
+    disable_wpa: false
+    disable_draa: false
+    disable_eoa: false
+    disable_cera: false
+    disable_lma: false

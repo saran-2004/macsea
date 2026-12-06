@@ -30,7 +30,7 @@ from macsea.sim.resources import ResourceTracker
 class HEFTScheduler:
     """HEFT-style Earliest Finish Time (EFT) scheduler for independent tasks."""
 
-    name = "HEFT"
+    name = "EFT (HEFT w/o DAG)"
 
     def __init__(
         self,

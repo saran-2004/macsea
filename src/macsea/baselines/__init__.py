@@ -18,7 +18,9 @@ _SCHEDULER_REGISTRY = {
     "min_min": ("MinMin", MinMinScheduler),
     "maxmin": ("MaxMin", MaxMinScheduler),
     "max_min": ("MaxMin", MaxMinScheduler),
-    "heft": ("HEFT", HEFTScheduler),
+    "heft": ("EFT (HEFT w/o DAG)", HEFTScheduler),
+    "eft": ("EFT (HEFT w/o DAG)", HEFTScheduler),
+    "eft_(heft_w/o_dag)": ("EFT (HEFT w/o DAG)", HEFTScheduler),
 }
 
 DEFAULT_BASELINES: tuple[str, ...] = ("FirstFit", "RoundRobin", "MinMin", "MaxMin", "HEFT")

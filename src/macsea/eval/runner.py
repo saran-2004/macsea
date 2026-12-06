@@ -14,6 +14,7 @@ from typing import Iterable
 import pandas as pd
 
 from macsea.baselines import DEFAULT_BASELINES, QueuePolicy, build_scheduler
+from macsea.coordinator import MACSEACoordinator, load_macsea_config
 from macsea.data.loaders import (
     REPO_ROOT,
     load_carbon_monthly,
@@ -26,8 +27,11 @@ from macsea.data.loaders import (
 from macsea.data.sampling import sample_nested_loads
 from macsea.eval.metrics import evaluate_simulation
 from macsea.eval.sla import load_sla_config
+from macsea.eval.stats import paired_analysis_vs_baseline
 from macsea.sim.engine import DiscreteEventSimulator
 from macsea.sim.models import servers_from_dataframe, tasks_from_dataframe
+
+ALL_SCHEDULERS: tuple[str, ...] = (*DEFAULT_BASELINES, "MACSEA")
 
 
 def get_git_commit(repo_root: Path = REPO_ROOT) -> str:
@@ -49,10 +53,12 @@ def compute_config_hash(extra: dict[str, object] | None = None) -> str:
     data_cfg = load_data_config()
     power_cfg = load_yaml_config(REPO_ROOT / data_cfg["paths"]["servers_power"])
     assumptions_cfg = load_yaml_config(REPO_ROOT / data_cfg["paths"]["assumptions"])
+    macsea_cfg = load_macsea_config()
     payload = {
         "data": data_cfg,
         "servers_power": power_cfg,
         "assumptions": assumptions_cfg,
+        "macsea": macsea_cfg,
         "extra": extra or {},
     }
     encoded = json.dumps(payload, sort_keys=True, separators=(",", ":")).encode("utf-8")
@@ -67,6 +73,8 @@ def run_experiments(
     month: str | None = None,
     queue_policy: QueuePolicy | None = None,
     heterogeneous_speed: bool | None = None,
+    disabled_agents: set[str] | list[str] | tuple[str, ...] | None = None,
+    decision_log_dir: Path | str | None = None,
     output_csv_path: Path | str | None = REPO_ROOT / "results" / "runs.csv",
 ) -> pd.DataFrame:
     """Run ``schedulers x loads x seeds x rotation_steps`` and save ``results/runs.csv``."""
@@ -145,7 +153,21 @@ def run_experiments(
                 )
 
                 for sched_name in scheduler_names:
-                    scheduler = build_scheduler(sched_name, queue_policy=resolved_policy)
+                    if sched_name.strip().lower() == "macsea":
+                        log_path = None
+                        if decision_log_dir is not None:
+                            run_id = f"macsea_load{load_lv}_seed{seed}_rot{rot}"
+                            log_path = Path(decision_log_dir) / f"{run_id}.jsonl"
+                        scheduler = MACSEACoordinator(
+                            carbon_df=carbon_df,
+                            carbon_month=resolved_month,
+                            sla_config=sla_cfg,
+                            queue_policy=resolved_policy,
+                            disabled_agents=disabled_agents,
+                            decision_log_path=log_path,
+                        )
+                    else:
+                        scheduler = build_scheduler(sched_name, queue_policy=resolved_policy)
                     canonical_name = getattr(scheduler, "name", sched_name)
                     sim = DiscreteEventSimulator(servers, sim_start_s=0.0)
                     sim_res = sim.run(task_specs, scheduler)
@@ -245,8 +267,19 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser.add_argument(
         "--schedulers",
         nargs="+",
-        default=list(DEFAULT_BASELINES),
-        help="Schedulers to run (default: FirstFit RoundRobin MinMin MaxMin HEFT)",
+        default=list(ALL_SCHEDULERS),
+        help="Schedulers to run (default: FirstFit RoundRobin MinMin MaxMin HEFT MACSEA)",
+    )
+    parser.add_argument(
+        "--ablate",
+        nargs="*",
+        default=None,
+        help="Agents to ablate/disable for MACSEA (e.g. WPA DRAA EOA CERA LMA)",
+    )
+    parser.add_argument(
+        "--decision-log-dir",
+        default=None,
+        help="Optional directory for MACSEA JSONL decision logs (disabled by default)",
     )
     parser.add_argument(
         "--loads",
@@ -299,11 +332,17 @@ def main(argv: list[str] | None = None) -> None:
         month=args.month,
         queue_policy=args.queue_policy,
         heterogeneous_speed=False if args.no_heterogeneous_speed else None,
+        disabled_agents=args.ablate,
+        decision_log_dir=args.decision_log_dir,
         output_csv_path=args.output,
     )
     summary = summarize_ci(runs_df)
     print(f"Completed {len(runs_df)} runs -> {args.output}")
     print(summary.to_string(index=False))
+    if "MinMin" in set(runs_df["scheduler"]) and runs_df["scheduler"].nunique() > 1:
+        paired = paired_analysis_vs_baseline(runs_df, baseline="MinMin")
+        print("\nPaired vs MinMin (mean diff ± 95% CI, Wilcoxon p):")
+        print(paired.to_string(index=False))
 
 
 if __name__ == "__main__":
