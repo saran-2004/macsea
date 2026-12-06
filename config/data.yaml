@@ -38,6 +38,15 @@ carbon:
   start_month: "2019-01"
   end_month: "2026-04"
 
+simulation:
+  # Heterogeneous execution speed derived from SPECpower_ssj2008 (ssj_ops_100 / cores)
+  # normalized to S5 = 1.0 (ASSUMPTION: trace duration_s treated as S5 reference time).
+  heterogeneous_speed: true
+  # Queue policy shared across schedulers:
+  # - "non_blocking_fifo": FIFO order with non-blocking backfill (skip unplaceable tasks).
+  # - "strict_fifo": Stop scheduling at the first unplaceable head-of-line FIFO task.
+  queue_policy: "non_blocking_fifo"
+
 sla:
   # deadline_s = arrival_s + k * duration_s (ASSUMPTION, logged in config/assumptions.yaml)
   k_high: 2.0    # priority >= 9
@@ -46,4 +55,6 @@ sla:
 
 sampling:
   seed: 42
+  seeds: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
   target_offered_loads: [0.5, 0.7, 0.9]
+  nested: true

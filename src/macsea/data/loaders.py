@@ -127,6 +127,16 @@ def _lookup_reference_capacity(
     return float(row["cpu_cores"]), float(row["memory_gb"])
 
 
+def load_simulation_config(path: Path | str | None = None) -> dict[str, Any]:
+    """Load the ``simulation`` section from ``config/data.yaml``."""
+    cfg = load_data_config(path)
+    sim_cfg = cfg.get("simulation", {})
+    return {
+        "heterogeneous_speed": bool(sim_cfg.get("heterogeneous_speed", True)),
+        "queue_policy": str(sim_cfg.get("queue_policy", "non_blocking_fifo")),
+    }
+
+
 def apply_region_assignment(
     servers_df: pd.DataFrame,
     assignment: list[str] | tuple[str, ...] | None = None,
@@ -178,6 +188,7 @@ def load_servers(
     allowed_regions: tuple[str, ...] | list[str] | None = None,
     region_assignment: list[str] | tuple[str, ...] | None = None,
     rotation_step: int | None = None,
+    heterogeneous_speed: bool | None = None,
     data_config_path: Path | str | None = None,
 ) -> pd.DataFrame:
     """Load ``data/servers.csv`` merged with ``config/servers_power.yaml``.
@@ -248,6 +259,12 @@ def load_servers(
                 f"{yaml_path} [{sid}]: specpower_ssj2008 URL must cite spec.org results"
             )
 
+        speed_raw = float(entry.get("speed_factor", 1.0))
+        if speed_raw <= 0.0:
+            raise SchemaValidationError(
+                f"{yaml_path} [{sid}]: speed_factor must be > 0, got {speed_raw}"
+            )
+
         records.append(
             {
                 "server_id": sid,
@@ -256,12 +273,20 @@ def load_servers(
                 "region": region,
                 "idle_watts": idle_w,
                 "peak_watts": peak_w,
+                "speed_factor": speed_raw,
                 "specpower_model": str(spec["model"]),
                 "specpower_url": str(spec["url"]),
             }
         )
 
     out = pd.DataFrame(records)
+
+    use_hetero_speed = heterogeneous_speed
+    if use_hetero_speed is None:
+        cfg = load_data_config(data_config_path)
+        use_hetero_speed = bool(cfg.get("simulation", {}).get("heterogeneous_speed", True))
+    if not use_hetero_speed:
+        out["speed_factor"] = 1.0
 
     if region_assignment is not None or rotation_step is not None:
         cfg_assign = region_assignment

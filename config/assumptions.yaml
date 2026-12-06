@@ -3,8 +3,9 @@
 
 random_seed:
   value: 42
+  seeds_experiment_default: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
   status: ASSUMPTION
-  note: Fixed seed for deterministic sampling and simulation reproducibility.
+  note: Fixed seeds for deterministic sampling and multi-seed simulation reproducibility.
 
 google_trace_units:
   source: "Reiss, Wilkes, & Hellerstein (2011), Google cluster-usage traces: format + schema (v2)"
@@ -35,8 +36,19 @@ server_power_mapping:
     data/servers.csv specifies only (server_id, cpu, memory) without hardware models or wattages.
     Each tier (16c/64GB, 32c/128GB, 64c/256GB) is mapped in config/servers_power.yaml to a
     matching-capacity published SPECpower_ssj2008 benchmark entry. The SPECpower idle/peak
-    wattages and citations are real benchmark measurements; the mapping from S1-S5 to those
-    hardware models is an ASSUMPTION.
+    wattages, ssj_ops @ 100%, and citations are real benchmark measurements; the mapping from
+    S1-S5 to those hardware models is an ASSUMPTION.
+
+heterogeneous_server_speed:
+  formula: "exec_time_s = duration_s / speed_factor_s; speed_factor_s = (ssj_ops_100_s / cores_s) / (ssj_ops_100_S5 / cores_S5)"
+  source: "SPECpower_ssj2008 100% Target Load ssj_ops (config/servers_power.yaml)"
+  reference_server_id: "S5"
+  status: ASSUMPTION
+  note: >
+    Google Cluster Trace durations are treated as reference-machine (S5, speed_factor = 1.0)
+    execution times. Speed ratios are derived from real SPECpower_ssj2008 per-core throughput
+    (S1/S2: 1.265252, S3/S4: 0.860583, S5: 1.0), while treating trace duration_s as S5
+    reference time is an ASSUMPTION (configurable off via simulation.heterogeneous_speed=false).
 
 server_region_assignment:
   status: ASSUMPTION
@@ -85,10 +97,11 @@ sla_deadlines:
 
 offered_load_sampling:
   target_levels: [0.5, 0.7, 0.9]
+  nested: true
   cluster_total_cores: 160
   status: ASSUMPTION
   note: >
-    Whole jobs are sampled without replacement using a fixed random seed from
-    data/tasks_completed.csv (preserving original arrival_s and duration_s) so total
+    Whole jobs are sampled without replacement in nested prefixes (0.5 ⊂ 0.7 ⊂ 0.9) per seed
+    from data/tasks_completed.csv (preserving original arrival_s and duration_s) so total
     offered CPU work matches 0.5, 0.7, and 0.9 of the 160-core cluster capacity over the
     trace arrival span.

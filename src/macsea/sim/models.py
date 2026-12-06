@@ -12,7 +12,7 @@ TaskStatus = Literal["COMPLETED", "UNALLOCATABLE"]
 
 @dataclass(frozen=True)
 class ServerSpec:
-    """Static capacity, power profile, and grid region of a single server."""
+    """Static capacity, power profile, speed factor, and grid region of a server."""
 
     server_id: str
     cpu_cores: float
@@ -20,6 +20,7 @@ class ServerSpec:
     region: str
     idle_watts: float
     peak_watts: float
+    speed_factor: float = 1.0
 
 
 @dataclass(frozen=True)
@@ -67,6 +68,7 @@ class TaskRecord:
     finish_s: float | None
     wait_s: float | None
     status: TaskStatus
+    exec_duration_s: float | None = None
 
 
 @dataclass(frozen=True)
@@ -85,6 +87,7 @@ class SimulationResult:
 
 def servers_from_dataframe(df: pd.DataFrame) -> list[ServerSpec]:
     """Convert a validated servers DataFrame (from ``load_servers``) into ``ServerSpec`` list."""
+    has_speed = "speed_factor" in df.columns
     return [
         ServerSpec(
             server_id=str(row.server_id),
@@ -93,6 +96,7 @@ def servers_from_dataframe(df: pd.DataFrame) -> list[ServerSpec]:
             region=str(row.region),
             idle_watts=float(row.idle_watts),
             peak_watts=float(row.peak_watts),
+            speed_factor=float(row.speed_factor) if has_speed else 1.0,
         )
         for row in df.itertuples(index=False)
     ]

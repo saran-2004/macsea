@@ -1,54 +1,44 @@
-"""Trivial FirstFit baseline scheduler to exercise the discrete-event simulator."""
+"""FirstFit baseline scheduler (carbon-unaware)."""
 
 from __future__ import annotations
 
+from macsea.baselines.base import (
+    QueuePolicy,
+    first_feasible_server,
+    resolve_queue_policy,
+    snapshot_resources,
+)
 from macsea.sim.models import TaskSpec
 from macsea.sim.resources import ResourceTracker
 
-_EPS = 1e-9
-
 
 class FirstFitScheduler:
-    """Assigns tasks from the FIFO pending queue to the first feasible server.
+    """Assigns tasks in FIFO order to the first server with sufficient capacity."""
 
-    Parameters
-    ----------
-    strict_fifo:
-        When ``True`` (default), stops scanning the pending queue at the first task
-        that cannot currently fit on any server (preserving strict FIFO head-of-line order).
-        When ``False``, scans through the FIFO queue and schedules any subsequent tasks
-        that fit (non-blocking FIFO / backfill).
-    """
+    name = "FirstFit"
 
-    def __init__(self, strict_fifo: bool = True) -> None:
-        self.strict_fifo = strict_fifo
-
-    def select_allocations(
+    def __init__(
         self,
-        pending_queue: list[TaskSpec],
+        queue_policy: QueuePolicy = "non_blocking_fifo",
+        strict_fifo: bool | None = None,
+    ) -> None:
+        self.queue_policy = resolve_queue_policy(queue_policy, strict_fifo)
+
+    def schedule(
+        self,
+        pending_tasks: list[TaskSpec],
         tracker: ResourceTracker,
-        now_s: float,
+        now: float,
     ) -> list[tuple[TaskSpec, str]]:
-        # Track remaining capacity locally within this decision batch.
-        avail_cores = {sid: tracker.available_cores(sid) for sid in tracker.server_ids}
-        avail_mem = {sid: tracker.available_memory_gb(sid) for sid in tracker.server_ids}
-
+        avail_cores, avail_mem, _ = snapshot_resources(tracker)
         decisions: list[tuple[TaskSpec, str]] = []
-        for task in pending_queue:
-            chosen: str | None = None
-            for sid in tracker.server_ids:
-                if (
-                    avail_cores[sid] + _EPS >= task.cpu_cores
-                    and avail_mem[sid] + _EPS >= task.memory_gb
-                ):
-                    chosen = sid
-                    break
 
+        for task in pending_tasks:
+            chosen = first_feasible_server(task, tracker.server_ids, avail_cores, avail_mem)
             if chosen is None:
-                if self.strict_fifo:
+                if self.queue_policy == "strict_fifo":
                     break
                 continue
-
             avail_cores[chosen] -= task.cpu_cores
             avail_mem[chosen] -= task.memory_gb
             decisions.append((task, chosen))

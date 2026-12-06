@@ -48,6 +48,13 @@ def test_real_servers_load_and_validate() -> None:
     rotated_2 = load_servers(rotation_step=2)
     assert list(rotated_2["region"]) == ["France", "India", "Germany", "India", "Germany"]
 
+    assert servers.loc[servers["server_id"] == "S5", "speed_factor"].iloc[0] == pytest.approx(1.0)
+    assert servers.loc[servers["server_id"] == "S1", "speed_factor"].iloc[0] == pytest.approx(1.265252)
+    assert servers.loc[servers["server_id"] == "S3", "speed_factor"].iloc[0] == pytest.approx(0.860583)
+
+    homo = load_servers(heterogeneous_speed=False)
+    assert (homo["speed_factor"] == 1.0).all()
+
 
 def test_real_tasks_completed_normalized_and_converted() -> None:
     servers = load_servers()

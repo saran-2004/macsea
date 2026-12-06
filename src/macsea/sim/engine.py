@@ -18,11 +18,11 @@ _EVENT_ARRIVAL = 1
 class Scheduler(Protocol):
     """Interface for schedulers invoked at discrete decision points."""
 
-    def select_allocations(
+    def schedule(
         self,
-        pending_queue: list[TaskSpec],
+        pending_tasks: list[TaskSpec],
         tracker: ResourceTracker,
-        now_s: float,
+        now: float,
     ) -> list[tuple[TaskSpec, str]]:
         """Choose ``(task, server_id)`` placements from the FIFO pending queue."""
 
@@ -33,6 +33,7 @@ class _RunningTask:
     server_id: str
     start_s: float
     finish_s: float
+    exec_duration_s: float
 
 
 class DiscreteEventSimulator:
@@ -107,6 +108,7 @@ class DiscreteEventSimulator:
                             finish_s=running.finish_s,
                             wait_s=running.start_s - running.task.arrival_s,
                             status="COMPLETED",
+                            exec_duration_s=running.exec_duration_s,
                         )
                     )
                 else:
@@ -132,19 +134,22 @@ class DiscreteEventSimulator:
                         pending.append(arriving)
 
             if pending:
-                decisions = scheduler.select_allocations(list(pending), tracker, now_s)
+                decisions = scheduler.schedule(list(pending), tracker, now_s)
                 if decisions:
                     allocated_keys: set[tuple[int, int]] = set()
                     for task, server_id in decisions:
                         if task.key in allocated_keys:
                             raise ValueError(f"Scheduler selected duplicate task {task.key}")
                         tracker.allocate(server_id, task.cpu_cores, task.memory_gb, now_s)
-                        finish_s = now_s + task.duration_s
+                        speed = tracker.spec(server_id).speed_factor
+                        exec_dur = task.duration_s / speed
+                        finish_s = now_s + exec_dur
                         running_task = _RunningTask(
                             task=task,
                             server_id=server_id,
                             start_s=now_s,
                             finish_s=finish_s,
+                            exec_duration_s=exec_dur,
                         )
                         heapq.heappush(heap, (finish_s, _EVENT_FINISH, seq, running_task))
                         seq += 1

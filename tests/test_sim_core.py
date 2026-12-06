@@ -153,8 +153,8 @@ def test_resource_tracker_guards_against_over_allocation() -> None:
 
     # Buggy scheduler attempting double-allocation inside one batch is caught
     class GreedyBuggyScheduler:
-        def select_allocations(self, pending_queue, tracker, now_s):
-            return [(t, "A") for t in pending_queue]
+        def schedule(self, pending_tasks, tracker, now):
+            return [(t, "A") for t in pending_tasks]
 
     tasks = [
         TaskSpec(1, 0, arrival_s=0.0, duration_s=10.0, cpu_cores=3.0, memory_gb=4.0, priority=1),
